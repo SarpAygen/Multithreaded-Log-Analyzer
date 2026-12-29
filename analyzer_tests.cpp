@@ -1,6 +1,7 @@
 #include "analyzer.h"
 #include <cassert>
 #include <iostream>
+#include <sstream>
 
 int main() {
     AnalysisResult result;
@@ -81,4 +82,67 @@ int main() {
     assert(blankResult.errorCounts.empty());
 
     std::cout << "Blank line test passed.\n";
+
+    std::istringstream emptyInput("");
+    AnalysisResult emptyResult;
+
+    bool readSucceeded = analyzeStream(emptyInput, emptyResult);
+
+    assert(readSucceeded);
+    assert(emptyResult.lineCount == 0);
+    assert(emptyResult.malformedCount == 0);
+    assert(emptyResult.infoCount == 0);
+    assert(emptyResult.warnCount == 0);
+    assert(emptyResult.errorCount == 0);
+    assert(emptyResult.errorCounts.empty());
+
+    std::cout << "Empty stream test passed.\n";
+
+    std::istringstream mixedInput(
+    "2026-11-05 14:32:10 INFO Application started\n"
+    "invalid entry\n"
+    "2026-11-05 14:32:12 ERROR Connection failed\n");
+
+    AnalysisResult mixedResult;
+    bool mixedSucceeded = analyzeStream(mixedInput, mixedResult);
+
+    assert(mixedSucceeded);
+    assert(mixedResult.lineCount == 3);
+    assert(mixedResult.malformedCount == 1);
+    assert(mixedResult.infoCount == 1);
+    assert(mixedResult.warnCount == 0);
+    assert(mixedResult.errorCount == 1);
+    assert(mixedResult.errorCounts.at("Connection failed") == 1);
+
+    std::cout << "Mixed stream test passed.\n";
+
+    AnalysisResult fileResult;
+    bool fileSucceeded = analyzeFile("sample.log", fileResult);
+
+    assert(fileSucceeded);
+    assert(fileResult.lineCount == 12);
+    assert(fileResult.malformedCount == 4);
+    assert(fileResult.infoCount == 1);
+    assert(fileResult.warnCount == 1);
+    assert(fileResult.errorCount == 6);
+    assert(fileResult.errorCounts.size() == 3);
+    assert(fileResult.errorCounts.at("Failed to open configuration file") == 3);
+    assert(fileResult.errorCounts.at("Database connection failed") == 2);
+    assert(fileResult.errorCounts.at("Failed to open \"config\", retrying") == 1);
+
+    std::cout << "Sample file test passed.\n";
+
+    AnalysisResult missingResult;
+    bool missingSucceeded = analyzeFile(
+        "does-not-exist.log", missingResult);
+
+    assert(!missingSucceeded);
+    assert(missingResult.lineCount == 0);
+    assert(missingResult.malformedCount == 0);
+    assert(missingResult.infoCount == 0);
+    assert(missingResult.warnCount == 0);
+    assert(missingResult.errorCount == 0);
+    assert(missingResult.errorCounts.empty());
+
+    std::cout << "Missing file test passed.\n";
 }

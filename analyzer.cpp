@@ -1,5 +1,6 @@
 #include "analyzer.h"
 #include <sstream>
+#include <fstream>
 
 void recordEntry(const LogEntry& entry, AnalysisResult& result) {
     if (entry.severity == "INFO") {
@@ -74,9 +75,7 @@ bool parseLogEntry(const std::string& line, LogEntry& entry) {
     return true;
 }
 
-bool processLine(const std::string& line,
-                 LogEntry& entry,
-                 AnalysisResult& result) {
+bool processLine(const std::string& line, LogEntry& entry, AnalysisResult& result) { 
     ++result.lineCount;
 
     if (!parseLogEntry(line, entry)) {
@@ -86,4 +85,25 @@ bool processLine(const std::string& line,
 
     recordEntry(entry, result);
     return true;
+}
+
+bool analyzeStream(std::istream& input, AnalysisResult& result) {
+    std::string line;
+
+    while (std::getline(input, line)) {
+        LogEntry entry;
+        processLine(line, entry, result);
+    }
+
+    return !input.bad();
+}
+
+bool analyzeFile(const std::string& filePath, AnalysisResult& result) {
+    std::ifstream input(filePath);
+
+    if (!input.is_open()) {
+        return false;
+    }
+
+    return analyzeStream(input, result);
 }
